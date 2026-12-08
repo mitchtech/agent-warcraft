@@ -6,10 +6,34 @@ Install from GitHub Releases containing the extension assets:
 gemini extensions install https://github.com/mitchtech/agent-warcraft
 ```
 
-For a pinned release, add `--ref v0.2.0`. Review hook consent, ensure Node.js 22+
+For a pinned release, add `--ref vX.Y.Z` with the release tag. Review hook consent, ensure Node.js 22+
 and a local audio backend are on Gemini's PATH, and restart Gemini. Update with
 `gemini extensions update agent-warcraft` and uninstall with
 `gemini extensions uninstall agent-warcraft`.
+
+## Settings and themes
+
+Installation asks for two optional settings, stored by Gemini in the extension's
+`.env` file:
+
+| Setting | Environment variable | Values |
+|---|---|---|
+| Faction | `AGENT_WARCRAFT_DEFAULT_FACTION` | `horde`, `alliance`, `both`, `random`, `duo`; blank means `horde` |
+| Preset | `AGENT_WARCRAFT_DEFAULT_PRESET` | `default` or `attention`; blank means `default` |
+
+Change them with `gemini extensions config agent-warcraft`, or skip them with
+`--skip-settings`. A faction or preset saved with `agent-warcraft faction` or
+`agent-warcraft preset` takes precedence. Gemini documents that extensions
+receive declared setting variables; that hook commands receive them is assumed
+from that rule and covered by fixtures only.
+
+The extension also adds the **Warcraft Horde** and **Warcraft Alliance** color
+themes. Pick them in `/theme`, where they appear with `(agent-warcraft)` after
+the name.
+
+If you move to Antigravity CLI, install the native plugin rather than running
+`agy plugin import gemini`: the Gemini hook events do not exist in Antigravity.
+See [Antigravity integration](antigravity.md).
 
 ## Packaging
 

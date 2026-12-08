@@ -1,0 +1,13 @@
+{
+  "name": "Warcraft Alliance",
+  "base": "light",
+  "overrides": {
+    "claude": "#2a56a8",
+    "permission": "#8f6b1e",
+    "suggestion": "#3d7fe0",
+    "success": "#2f7d32",
+    "warning": "#8f6b1e",
+    "error": "#b32616",
+    "promptBorder": "#5c4410"
+  }
+}

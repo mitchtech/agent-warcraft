@@ -1,6 +1,7 @@
 {
   "name": "warcraft",
-  "version": "0.4.1",
+  "displayName": "Agent Warcraft",
+  "version": "0.5.0",
   "description": "Warcraft peon sound notifications for coding agents and native Peon and Peasant Codex pets: Work complete!",
   "icon": "./assets/previews/icon.png",
   "author": {
@@ -11,5 +12,30 @@
   "homepage": "https://mitchtech.github.io/agent-warcraft/",
   "repository": "https://github.com/mitchtech/agent-warcraft",
   "license": "MIT",
-  "hooks": "./hooks/claude.json"
+  "hooks": "./hooks/claude.json",
+  "userConfig": {
+    "faction": {
+      "type": "string",
+      "title": "Faction",
+      "description": "Which voice plays: horde (the Peon), alliance (the Peasant), both, random (one faction per session), or duo (Peon for work chatter, Alliance for reports and alarms). A faction saved with agent-warcraft faction takes precedence.",
+      "options": [
+        "horde",
+        "alliance",
+        "both",
+        "random",
+        "duo"
+      ],
+      "default": "horde"
+    },
+    "preset": {
+      "type": "string",
+      "title": "Sound preset",
+      "description": "default plays the standard cues; attention keeps only the cues that need you (approvals, questions, idle, usage alarms). A preset saved with agent-warcraft preset takes precedence.",
+      "options": [
+        "default",
+        "attention"
+      ],
+      "default": "default"
+    }
+  }
 }

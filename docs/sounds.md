@@ -27,6 +27,12 @@ Each row lists the Horde clips, then the Alliance clips.
 | `subagent_started` | `orc-zug-zug`, `orc-dabu`, `orc-loktar` / `human-aye-my-lord`, `human-on-my-way`, `human-of-course` | Grunt and footman acknowledgments: another unit sets off. Off by default. |
 | `context_compacting` | `orc-inventory-full` / `human-inventory-full` | The hero's pack is full; compaction makes room. Off by default. |
 | `session_ended` | `orc-death` / `human-groan` | The worker's last sound. Off by default. |
+| `agent_completed` | `orc-work-complete` / `human-jobs-done` | A background session finished its job, which deserves the same line as your own turn. |
+| `quota_resumed` | `orc-ready` / `human-ready-for-action` | The usage limit reset and the paused task picked up again: back to work. |
+| `permission_denied` | `orc-cant-build-there` / `human-cant-build-there` | Auto mode refused the order. The same line as `tool_failed`, which is off by default. |
+| `task_completed` | `orc-okie-dokie` / `human-righto` | A quick acknowledgment as a task is checked off. Off by default; task lists move fast. |
+| `teammate_idle` | `orc-something-need-doing` / `human-more-work` | An idle agent-team teammate, like an idle worker. Off by default. |
+| `interrupted` | `orc-whaaat` / `human-what` | You stopped the worker mid-swing. Off by default. |
 | Easter egg | `orc-for-the-horde`, `orc-my-life-for-the-horde`, `orc-why-not` / `human-for-lordaeron`, `human-ready-for-action` | Rare war cries, only on non-urgent cues. |
 
 Every clip, its words, and its source are listed in the [audio notice](../audio/NOTICE.md).
@@ -46,7 +52,7 @@ and raises the alarms:
 
 | Horde | Alliance |
 |---|---|
-| `session_started`, `prompt_submitted`, `annoyed`, `subagent_started`, `tool_failed`, `session_ended` | `approval_required`, `input_required`, `ready_for_input`, `turn_completed`, `out_of_gold`, `gold_low`, `out_of_lumber`, `out_of_food`, `error`, `context_compacting` |
+| `session_started`, `prompt_submitted`, `annoyed`, `subagent_started`, `tool_failed`, `session_ended`, `quota_resumed`, `permission_denied`, `task_completed`, `interrupted` | `approval_required`, `input_required`, `ready_for_input`, `turn_completed`, `out_of_gold`, `gold_low`, `out_of_lumber`, `out_of_food`, `error`, `context_compacting`, `agent_completed`, `teammate_idle` |
 
 So a turn starts with "Work, work." and ends with "Job's done!". Easter eggs
 follow the event they replace.

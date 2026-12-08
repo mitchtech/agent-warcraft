@@ -31,6 +31,7 @@ const DUO = {
   session_started: 'horde', prompt_submitted: 'horde', annoyed: 'horde', approval_required: 'alliance', input_required: 'alliance',
   ready_for_input: 'alliance', turn_completed: 'alliance', out_of_gold: 'alliance', gold_low: 'alliance', out_of_lumber: 'alliance',
   out_of_food: 'alliance', error: 'alliance', tool_failed: 'horde', subagent_started: 'horde', context_compacting: 'alliance', session_ended: 'horde',
+  agent_completed: 'alliance', quota_resumed: 'horde', permission_denied: 'horde', task_completed: 'horde', teammate_idle: 'alliance', interrupted: 'horde',
 };
 const CHANGES = new Set(['Bash', 'PowerShell', 'Write', 'Edit', 'NotebookEdit', 'apply_patch', 'run_shell_command', 'write_file', 'replace']);
 // Destructive shell and SQL patterns. Only the resulting boolean leaves normalize(); commands are never stored.
@@ -50,6 +51,8 @@ const DANGER = [
 const EASTER_EGG_EVENTS = new Set(['session_started', 'prompt_submitted', 'ready_for_input', 'turn_completed']);
 // StopFailure error types that mean the account has run out of usage, not that the request was bad.
 const OUT_OF_GOLD = new Set(['rate_limit', 'billing_error', 'account_on_hold']);
+// Claude Code exports plugin userConfig as CLAUDE_PLUGIN_OPTION_*; Gemini CLI extension settings use the AGENT_WARCRAFT_DEFAULT_* names.
+const INSTALL_OPTIONS = { faction: ['AGENT_WARCRAFT_DEFAULT_FACTION', 'CLAUDE_PLUGIN_OPTION_FACTION'], preset: ['AGENT_WARCRAFT_DEFAULT_PRESET', 'CLAUDE_PLUGIN_OPTION_PRESET'] };
 // Three prompts inside this window turn the third into an annoyed cue, as when a WC3 unit is clicked repeatedly.
 const ANNOYED = { count: 3, windowMs: 10000 };
 export const DEFAULTS = {
@@ -80,9 +83,15 @@ export const DEFAULTS = {
     subagent_started: { enabled: false, clips: ['orc-zug-zug', 'orc-dabu', 'orc-loktar', 'human-aye-my-lord', 'human-on-my-way', 'human-of-course'] },
     context_compacting: { enabled: false, clips: ['orc-inventory-full', 'human-inventory-full'] },
     session_ended: { enabled: false, clips: ['orc-death', 'human-groan'] },
+    agent_completed: { enabled: true, clips: ['orc-work-complete', 'human-jobs-done'] },
+    quota_resumed: { enabled: true, clips: ['orc-ready', 'human-ready-for-action'] },
+    permission_denied: { enabled: true, clips: ['orc-cant-build-there', 'human-cant-build-there'] },
+    task_completed: { enabled: false, clips: ['orc-okie-dokie', 'human-righto'] },
+    teammate_idle: { enabled: false, clips: ['orc-something-need-doing', 'human-more-work'] },
+    interrupted: { enabled: false, clips: ['orc-whaaat', 'human-what'] },
   },
 };
-const ATTENTION = ['approval_required', 'input_required', 'ready_for_input', 'out_of_gold', 'gold_low', 'out_of_lumber', 'out_of_food'];
+const ATTENTION = ['approval_required', 'input_required', 'ready_for_input', 'out_of_gold', 'gold_low', 'out_of_lumber', 'out_of_food', 'agent_completed', 'quota_resumed'];
 
 export function dangerous(command) {
   return typeof command === 'string' && DANGER.some(pattern => pattern.test(command));
@@ -106,9 +115,32 @@ function clips(value) {
   return Array.isArray(value) && value.length > 0 && value.every(clip => CLIPS.includes(clip));
 }
 
+// Choices made when the host installed the plugin. They sit between the defaults and the saved config file,
+// so `agent-warcraft faction` and `preset` still win. An empty value means the user left the choice unset.
+export function installOptions(env = process.env) {
+  const options = {};
+  for (const [key, names] of Object.entries(INSTALL_OPTIONS)) {
+    const name = names.find(candidate => typeof env[candidate] === 'string' && env[candidate].trim() !== '');
+    if (name) options[key] = env[name].trim().toLowerCase();
+  }
+  return options;
+}
+
+function applyInstallOptions(config, options) {
+  if (options.faction !== undefined) {
+    if (!FACTION_CHOICES.includes(options.faction)) throw new Error(`Install option faction must be ${FACTION_CHOICES.join(', ')}`);
+    config.faction = options.faction;
+  }
+  if (options.preset !== undefined) {
+    if (!['default', 'attention'].includes(options.preset)) throw new Error('Install option preset must be default or attention');
+    if (options.preset === 'attention') for (const [event, rule] of Object.entries(config.events)) rule.enabled = ATTENTION.includes(event);
+  }
+}
+
 export function configuration(env = process.env) {
   const paths = locations(env);
   const config = structuredClone(DEFAULTS);
+  applyInstallOptions(config, installOptions(env));
   const overrides = existsSync(paths.config) ? JSON.parse(readFileSync(paths.config, 'utf8')) : {};
   if (!object(overrides) || Object.keys(overrides).some(key => !Object.hasOwn(config, key))) throw new Error('Unknown configuration field');
   for (const key of ['muted', 'audioDir', 'cooldownMs', 'faction']) {
@@ -195,12 +227,14 @@ export function status(env = process.env) {
   const settings = configuration(env);
   return { ...settings, environmentOverrides: Object.fromEntries(
     ['AGENT_WARCRAFT_MUTE', 'AGENT_WARCRAFT_AUDIO_DIR', 'AGENT_WARCRAFT_CONFIG', 'AGENT_WARCRAFT_STATE_DIR']
-      .filter(key => env[key] !== undefined).map(key => [key, env[key]])) };
+      .filter(key => env[key] !== undefined).map(key => [key, env[key]])), installOptions: installOptions(env) };
 }
 
 function printStatus(settings) {
   console.log(`Config: ${settings.paths.config}`);
   console.log(`Muted: ${settings.config.muted}${Object.hasOwn(settings.environmentOverrides, 'AGENT_WARCRAFT_MUTE') ? ' (AGENT_WARCRAFT_MUTE overrides the saved preference)' : ''}`);
+  const options = Object.entries(settings.installOptions || {});
+  if (options.length) console.log(`Install options: ${options.map(([key, value]) => `${key} ${value}`).join(', ')} (saved preferences take precedence)`);
   printRules(settings.config);
 }
 
@@ -246,6 +280,16 @@ export function normalize(payload, agent) {
     return event ? { event, agent, session: typeof payload.session_id === 'string' ? payload.session_id : 'default',
       change: CHANGES.has(payload.details?.tool_name), danger: event === 'approval_required' && dangerous(payload.details?.command), fallback: false } : null;
   }
+  if (agent === 'antigravity') {
+    // Antigravity CLI hooks use camelCase fields. Only SessionStart and Stop are registered; the other events run per model or tool call.
+    let event;
+    if (payload.hookEventName === 'SessionStart') event = 'session_started';
+    else if (payload.hookEventName === 'Stop' && !payload.continuationActive) {
+      const reason = payload.terminationReason;
+      event = reason === 'ERROR' ? 'error' : reason === 'USER_CANCELED' ? 'interrupted' : reason === 'MAX_TOKEN_BUDGET_EXCEEDED' ? 'out_of_lumber' : 'turn_completed';
+    }
+    return event ? { event, agent, session: typeof payload.conversationId === 'string' ? payload.conversationId : 'default', change: false, danger: false, fallback: false } : null;
+  }
   // Only lifecycle events suppress identified subagents; their approval prompts still need attention.
   if (['SessionStart', 'Stop', 'SessionEnd', 'PreCompact'].includes(native) && payload.agent_id) return null;
   let event;
@@ -261,6 +305,10 @@ export function normalize(payload, agent) {
   } else if (native === 'PreCompact') event = 'context_compacting';
   else if (native === 'SessionEnd') event = 'session_ended';
   else if (native === 'SubagentStart') event = 'subagent_started';
+  else if (agent === 'codex' && native === 'Interrupt') event = 'interrupted';
+  else if (agent === 'claude' && native === 'PermissionDenied') event = 'permission_denied';
+  else if (agent === 'claude' && native === 'TaskCompleted') event = 'task_completed';
+  else if (agent === 'claude' && native === 'TeammateIdle') event = 'teammate_idle';
   else if (agent === 'claude' && native === 'PostToolUseFailure' && !payload.is_interrupt) event = 'tool_failed';
   else if (agent === 'claude' && native === 'Notification') {
     if (payload.notification_type === 'permission_prompt') {
@@ -269,6 +317,8 @@ export function normalize(payload, agent) {
     } else if (['idle_prompt', 'quota_auto_resume_stale'].includes(payload.notification_type)) event = 'ready_for_input';
     else if (['elicitation_dialog', 'elicitation_url_dialog', 'agent_needs_input'].includes(payload.notification_type)) event = 'input_required';
     else if (payload.notification_type === 'quota_auto_resume_disabled') event = 'out_of_gold';
+    else if (payload.notification_type === 'quota_auto_resume_fired') event = 'quota_resumed';
+    else if (payload.notification_type === 'agent_completed') event = 'agent_completed';
   }
   return event ? { event, agent, session: typeof payload.session_id === 'string' ? payload.session_id : 'default', change: CHANGES.has(payload.tool_name),
     danger: event === 'approval_required' && dangerous(payload.tool_input?.command), fallback } : null;
@@ -492,9 +542,9 @@ export async function main(argv = process.argv.slice(2)) {
     }
     if (command === 'hook') {
       const { values } = parseArgs({ args, options: { agent: { type: 'string' } } });
-      if (!['claude', 'codex', 'gemini'].includes(values.agent)) throw new Error('Specify --agent claude, codex, or gemini');
-      // Gemini always receives neutral JSON, including malformed-input/config paths.
-      if (values.agent === 'gemini') console.log('{}');
+      if (!['claude', 'codex', 'gemini', 'antigravity'].includes(values.agent)) throw new Error('Specify --agent claude, codex, gemini, or antigravity');
+      // Gemini and Antigravity always receive neutral JSON, including malformed-input/config paths.
+      if (['gemini', 'antigravity'].includes(values.agent)) console.log('{}');
       let input = '';
       process.stdin.setEncoding('utf8');
       for await (const chunk of process.stdin) {
@@ -558,7 +608,7 @@ export async function main(argv = process.argv.slice(2)) {
       return 0;
     }
     if (command && !['--help', '-h'].includes(command)) throw new Error(`Unknown command: ${command}`);
-    console.log('Agent Warcraft\n\nagent-warcraft hook --agent claude|codex|gemini\nagent-warcraft play EVENT [--session ID] [--tool TOOL] [--command CMD]\nagent-warcraft preview CLIP\nagent-warcraft pet install [peon|peasant] [--replace]\nagent-warcraft pet status [peon|peasant] [--json]\nagent-warcraft pet uninstall [peon|peasant]\nagent-warcraft doctor [--pet [peon|peasant]]\nagent-warcraft config [--effective]\nagent-warcraft status [--json]\nagent-warcraft mute EVENT|easter-egg|all\nagent-warcraft unmute EVENT|easter-egg|all\nagent-warcraft preset default|attention\nagent-warcraft faction horde|alliance|both|random|duo\nagent-warcraft statusline  (reads Claude Code status line JSON on stdin)\nagent-warcraft list [--json]');
+    console.log('Agent Warcraft\n\nagent-warcraft hook --agent claude|codex|gemini|antigravity\nagent-warcraft play EVENT [--session ID] [--tool TOOL] [--command CMD]\nagent-warcraft preview CLIP\nagent-warcraft pet install [peon|peasant] [--replace]\nagent-warcraft pet status [peon|peasant] [--json]\nagent-warcraft pet uninstall [peon|peasant]\nagent-warcraft doctor [--pet [peon|peasant]]\nagent-warcraft config [--effective]\nagent-warcraft status [--json]\nagent-warcraft mute EVENT|easter-egg|all\nagent-warcraft unmute EVENT|easter-egg|all\nagent-warcraft preset default|attention\nagent-warcraft faction horde|alliance|both|random|duo\nagent-warcraft statusline  (reads Claude Code status line JSON on stdin)\nagent-warcraft list [--json]');
     return 0;
   } catch (error) {
     if (!quiet) console.error(`Agent Warcraft: ${error.message}`);

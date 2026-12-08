@@ -1,6 +1,6 @@
 {
   "name": "agent-warcraft",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Warcraft peon sound notifications for coding agents and native Peon and Peasant Codex pets: Work complete!",
   "type": "module",
   "bin": {
@@ -24,8 +24,11 @@
     "pets",
     "plugin.json",
     ".claude-plugin",
+    ".antigravity-plugin",
     ".agents/plugins",
     "hooks",
+    "themes",
+    "hooks.json",
     "docs",
     "CHANGELOG.md",
     "assets/previews/icon.png",
@@ -70,6 +73,7 @@
     "gemini-cli",
     "gemini-cli-extension",
     "codex-pet",
-    "custom-pets"
+    "custom-pets",
+    "antigravity"
   ]
 }
