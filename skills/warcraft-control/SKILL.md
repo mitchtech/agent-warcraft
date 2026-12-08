@@ -12,7 +12,9 @@ description: >-
   "stop the annoyed lines", "stop me busy leave me alone", "enable subagent sounds",
   "enable tool failure sounds", "enable compaction sounds", "turn on session end sounds",
   "gold alarm", "out of gold sound", "set a gold budget", "statusline gold meter",
-  "food meter", "context window meter", "build more farms", "build more burrows",
+  "food meter", "context window meter", "background agent sounds", "turn off agent completed",
+  "usage resumed sound", "permission denied sound", "auto mode denied", "task completed sounds",
+  "teammate idle sounds", "interrupt sound", "build more farms", "build more burrows",
   "preview a peon sound", "play we need more gold", or asks to inspect or adjust
   Agent Warcraft notifications.
   DO NOT TRIGGER when: the user wants operating system volume controls, unrelated
@@ -56,6 +58,12 @@ into the corresponding event:
 | Subagents starting ("Zug zug") | `subagent_started` |
 | Compaction ("Inventory is full") | `context_compacting` |
 | Session end | `session_ended` |
+| Background session finished (Claude Code agent view) | `agent_completed` |
+| Usage limit reset and the paused task resumed | `quota_resumed` |
+| Auto mode denied a tool call | `permission_denied` |
+| Task list item completed | `task_completed` |
+| Agent-team teammate idle | `teammate_idle` |
+| Interrupted turn (Codex) or canceled run (Antigravity) | `interrupted` |
 | Rare war cries ("For the Horde!", "For Lordaeron!") | `easter-egg` |
 
 The Horde is the orc peon and advisor; the Alliance is the human peasant,
@@ -75,6 +83,12 @@ troubleshooting do not imply muting, unmuting, switching factions, applying a
 preset, or playing audio. Always specify an event or explicit `all`. Global
 mute/unmute preserves event preferences. Presets change event enablement and
 preserve clips, faction, and global mute.
+
+Claude Code and Gemini CLI can also set a faction and preset at install time.
+Those are defaults: a saved `faction` or `preset` wins, and `status` shows both.
+To change the install-time choice itself, point the user to
+`/plugin configure warcraft@agent-warcraft` (Claude Code) or
+`gemini extensions config agent-warcraft` (Gemini CLI).
 
 Changes persist outside plugin caches and take effect on the next hook. Report
 the resulting status. If `AGENT_WARCRAFT_MUTE` overrides the saved preference, explain

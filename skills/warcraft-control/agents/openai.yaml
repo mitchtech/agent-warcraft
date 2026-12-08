@@ -1,0 +1,5 @@
+interface:
+  display_name: "Warcraft Control"
+  short_description: "Inspect, mute, and switch factions for Agent Warcraft sounds"
+  brand_color: "#C9A24A"
+  default_prompt: "Show my Agent Warcraft sound status"

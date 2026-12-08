@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "warcraft",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Warcraft peon sound notifications for coding agents and native Peon and Peasant Codex pets: Work complete!",
   "author": {
     "name": "Michael J. Mitchell",
@@ -31,7 +31,11 @@
         "displayName": "Agent Warcraft",
         "shortDescription": "Warcraft peon sounds for agents, plus optional Codex pets",
         "developerName": "Michael J. Mitchell",
-        "category": "Productivity"
+        "category": "Productivity",
+        "brandColor": "#C9A24A",
+        "logo": "./assets/previews/icon.png",
+        "composerIcon": "./assets/previews/icon.png",
+        "websiteURL": "https://mitchtech.github.io/agent-warcraft/"
       }
     }
   }

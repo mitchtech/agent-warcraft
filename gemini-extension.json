@@ -1,5 +1,69 @@
 {
   "name": "agent-warcraft",
-  "version": "0.4.1",
-  "description": "Local Warcraft peon sound notifications and controls for Gemini CLI"
+  "version": "0.5.0",
+  "description": "Local Warcraft peon sound notifications and controls for Gemini CLI",
+  "settings": [
+    {
+      "name": "Faction",
+      "description": "Voice: horde, alliance, both, random, or duo. Leave blank for horde. A faction saved with agent-warcraft faction takes precedence.",
+      "envVar": "AGENT_WARCRAFT_DEFAULT_FACTION"
+    },
+    {
+      "name": "Preset",
+      "description": "default or attention (only cues that need you). Leave blank for default. A saved preset takes precedence.",
+      "envVar": "AGENT_WARCRAFT_DEFAULT_PRESET"
+    }
+  ],
+  "themes": [
+    {
+      "name": "Warcraft Horde",
+      "type": "custom",
+      "background": {
+        "primary": "#14110d"
+      },
+      "text": {
+        "primary": "#efe4c8",
+        "secondary": "#b5a88a",
+        "link": "#f2d68a",
+        "accent": "#e0562a"
+      },
+      "status": {
+        "success": "#8fd14f",
+        "warning": "#c9a24a",
+        "error": "#e2412f"
+      },
+      "border": {
+        "default": "#3a3024"
+      },
+      "ui": {
+        "comment": "#b5a88a",
+        "symbol": "#c9a24a"
+      }
+    },
+    {
+      "name": "Warcraft Alliance",
+      "type": "custom",
+      "background": {
+        "primary": "#ece4d0"
+      },
+      "text": {
+        "primary": "#1d2433",
+        "secondary": "#4f5566",
+        "link": "#2a56a8",
+        "accent": "#3d7fe0"
+      },
+      "status": {
+        "success": "#2f7d32",
+        "warning": "#8f6b1e",
+        "error": "#b32616"
+      },
+      "border": {
+        "default": "#c9bc9c"
+      },
+      "ui": {
+        "comment": "#4f5566",
+        "symbol": "#8f6b1e"
+      }
+    }
+  ]
 }

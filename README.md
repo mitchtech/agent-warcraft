@@ -55,8 +55,8 @@
 </table>
 
 Warcraft peon sound notifications for coding agents and **two independent Codex
-pets**. Native sound integrations for **Claude Code**, **Codex**, and **Gemini
-CLI**, plus a small event interface for other agents and scripts. One shared
+pets**. Native sound integrations for **Claude Code**, **Codex**, **Gemini
+CLI**, and **Antigravity CLI**, plus a small event interface for other agents and scripts. One shared
 player supports macOS, Linux, and Windows. The orc Peon and human Peasant pets
 use Codex's native animation and activity states.
 
@@ -115,7 +115,11 @@ claude plugin install warcraft@agent-warcraft
 ```
 
 Inside a Claude Code session, the same steps are `/plugin marketplace add` and
-`/plugin install`.
+`/plugin install`. Installing from `/plugin` asks for a faction and a sound
+preset; change them later with `/plugin configure warcraft@agent-warcraft`. The
+`claude plugin install` command does not prompt; add `--config faction=duo` to
+choose. These choices need Claude Code 2.1.271 or newer. The plugin also adds
+**Warcraft Horde** and **Warcraft Alliance** color themes to `/theme`.
 
 ### Codex
 
@@ -146,7 +150,20 @@ gemini extensions link ./dist/gemini
 The repository root is for shared sources and discovery; Gemini's executable
 hook file is included in the generated extension, not the source root. Install
 published release assets rather than linking the repository root or a raw Git
-branch. See [Gemini integration](docs/gemini.md).
+branch. Installation asks for an optional faction and preset, and the
+extension adds **Warcraft Horde** and **Warcraft Alliance** themes to `/theme`.
+See [Gemini integration](docs/gemini.md).
+
+### Antigravity CLI
+
+```bash
+agy plugin install https://github.com/mitchtech/agent-warcraft
+```
+
+Antigravity CLI (`agy`) has no permission or notification hook, so it gets
+session start, "Work complete!", and, when enabled, the error and
+interruption cues. Approval and question alerts are not available there. See
+[Antigravity integration](docs/antigravity.md).
 
 ### Running alongside the sibling projects
 
@@ -254,6 +271,12 @@ Each event lists the Horde line first, then the Alliance line.
 | `subagent_started` | A subagent starts work | "Zug zug." "Dabu." "Lok'tar." / "Aye, my lord." "On my way." "Of course." | Off |
 | `context_compacting` | Context is about to be compacted | "Inventory is full." | Off |
 | `session_ended` | A session ends | The peon's death grunt / a weary peasant groan | Off |
+| `agent_completed` | A Claude Code background session finishes | "Work complete!" / "Job's done!" | On for Claude |
+| `quota_resumed` | Claude Code resumes a task paused by a usage limit | "Ready to work." / "Ready for action." | On for Claude |
+| `permission_denied` | Claude Code's auto mode denies a tool call | "Can't build there." / "I can't build there." | On for Claude |
+| `task_completed` | An agent marks a task done | "Okey dokey." / "Right-o." | Off |
+| `teammate_idle` | An agent-team teammate goes idle | "Something need doing?" / "More work?" | Off |
+| `interrupted` | You interrupt a Codex turn or cancel an Antigravity run | "Whaaat?" / "What?" | Off |
 | Easter egg | | "For the Horde!" "My life for the Horde!" "Why not?" / "For Lordaeron!" "Ready for action." | 2% of session, prompt, ready, and completion cues |
 
 `turn_completed` is on by default here, unlike the siblings: "Work complete" is
@@ -355,10 +378,11 @@ agent-warcraft config --effective
 Changes persist immediately and apply to the next hook, without restarting.
 Global mute/unmute preserves individual event preferences.
 
-- The **attention** preset keeps the approval, question, ready, and usage
-  alarms (`out_of_gold`, `gold_low`, `out_of_lumber`, `out_of_food`). It turns off session,
-  prompt, annoyed, completion, error, tool-failure, subagent, compaction, and
-  session-end cues.
+- The **attention** preset keeps the approval, question, ready, background
+  completion, and usage cues (`out_of_gold`, `gold_low`, `out_of_lumber`, `out_of_food`,
+  `agent_completed`, `quota_resumed`). It turns off session, prompt, annoyed,
+  completion, error, tool-failure, subagent, compaction, permission-denied, task,
+  teammate, interruption, and session-end cues.
 - The **default** preset restores event enablement. It leaves your custom
   clips, faction, audio directory, easter-egg setting, and global mute
   preference unchanged.
@@ -426,8 +450,17 @@ writing anything.
 | `AGENT_WARCRAFT_CONFIG` | Explicit configuration file path |
 | `AGENT_WARCRAFT_AUDIO_DIR` | Overrides the audio directory |
 | `AGENT_WARCRAFT_STATE_DIR` | Overrides the local playback state directory |
+| `AGENT_WARCRAFT_DEFAULT_FACTION` | Install-time faction, below saved preferences (Gemini CLI setting) |
+| `AGENT_WARCRAFT_DEFAULT_PRESET` | Install-time preset, below saved preferences (Gemini CLI setting) |
 
 Configure environment variables before starting the agent.
+
+Install-time choices (Claude Code `userConfig`, exported as
+`CLAUDE_PLUGIN_OPTION_FACTION` and `CLAUDE_PLUGIN_OPTION_PRESET`, or Gemini CLI
+extension settings) replace the built-in defaults. A faction or preset saved with
+`agent-warcraft faction` or `agent-warcraft preset` takes precedence over them,
+and `agent-warcraft status` shows both. The status line command runs outside the
+plugin and sees only saved preferences, so its meter alarms use the saved faction.
 
 Repeats and overlaps are handled like this:
 
